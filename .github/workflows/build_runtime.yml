@@ -71,23 +71,34 @@ jobs:
             -DANDROID_PLATFORM=android-31 \
             -DANDROID_STL=c++_static \
             -DCMAKE_BUILD_TYPE=MinSizeRel \
-            -DCMAKE_C_FLAGS="-Os -march=armv8.2-a+dotprod+fp16 -ffunction-sections -fdata-sections -fvisibility=hidden" \
-            -DCMAKE_CXX_FLAGS="-Os -march=armv8.2-a+dotprod+fp16 -ffunction-sections -fdata-sections -fvisibility=hidden" \
-            -DCMAKE_SHARED_LINKER_FLAGS="-Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384"
+            -DCMAKE_C_FLAGS="-Os -g0 -march=armv8.2-a+dotprod+fp16 -ffunction-sections -fdata-sections -fvisibility=hidden" \
+            -DCMAKE_CXX_FLAGS="-Os -g0 -march=armv8.2-a+dotprod+fp16 -ffunction-sections -fdata-sections -fvisibility=hidden" \
+            -DCMAKE_SHARED_LINKER_FLAGS="-Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384 -Wl,-s"
 
           cmake --build /tmp/edge-jni-build --target llama_edge_arm64 -j"$(nproc)"
           RAW_SO="$(find /tmp/edge-jni-build -type f -name "libllama_edge_arm64.so" | head -n 1)"
           test -s "$RAW_SO"
 
-          STRIP_TOOL="$NDK_DIR/toolchains/llvm/prebuilt/linux/x86_64/bin/llvm-strip"
-          if [ -x "$STRIP_TOOL" ]; then
+          echo "Before strip:"
+          ls -lh "$RAW_SO"
+          STRIP_TOOL="$(find "$NDK_DIR/toolchains/llvm/prebuilt" -type f -name "llvm-strip" | head -n 1 || true)"
+          if [ -n "$STRIP_TOOL" ] && [ -x "$STRIP_TOOL" ]; then
+            echo "Using strip tool: $STRIP_TOOL"
             "$STRIP_TOOL" --strip-unneeded "$RAW_SO"
+          elif command -v strip >/dev/null 2>&1; then
+            echo "Fallback strip tool: $(command -v strip)"
+            strip --strip-unneeded "$RAW_SO" || true
           fi
 
           mkdir -p out
           cp -f "$RAW_SO" out/libllama_edge_arm64.so
+          echo "After strip:"
           ls -lh out/libllama_edge_arm64.so
           SIZE_BYTES="$(wc -c < out/libllama_edge_arm64.so | tr -d ' ')"
+          if [ "$SIZE_BYTES" -gt 15000000 ]; then
+            echo "ERROR: libllama_edge_arm64.so unexpectedly large ($SIZE_BYTES bytes) — check debug symbols!"
+            exit 1
+          fi
           SHA256="$(sha256sum out/libllama_edge_arm64.so | awk '{print $1}')"
           TAG="v1.0.0"
           ASSET_URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/libllama_edge_arm64.so"
@@ -95,7 +106,7 @@ jobs:
 
           cat > out/manifest.json <<JSON
           {
-            "version": "1.0.0",
+            "version": "1.0.1",
             "llamaRev": "${LLAMA_REV}",
             "abi": "arm64-v8a",
             "fileName": "libllama_edge_arm64.so",
