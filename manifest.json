@@ -1,12 +1,12 @@
 {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "llamaRev": "533fce6",
   "abi": "arm64-v8a",
   "fileName": "libllama_edge_arm64.so",
-  "sizeBytes": 51888344,
-  "sha256": "60e60c77bb84acd6642e71adc15b25df0852cf30f10a741dccbbe31220ebe4a5",
+  "sizeBytes": 4276952,
+  "sha256": "309b513595194d152493d0f4cedf185f2323847a60a0236cbaf9605a91051e6c",
   "url": "https://github.com/Embruston/edge-runtime-bin/releases/download/v1.0.0/libllama_edge_arm64.so",
   "minRamMb": 4096,
   "mode": "text-only",
-  "updatedAt": "2026-12-30T06:08:58Z"
+  "updatedAt": "2026-12-30T06:32:05Z"
 }
